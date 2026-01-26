@@ -89,5 +89,6 @@ The exercise is complete when:
 - Data freshness is handled intentionally
 - Tests reflect and validate the chosen behavior
 - You can clearly explain your decisions
+- If using AI tools or coding agents, document your prompts and explain your thought process in using those tools.
 
 Good luck!
