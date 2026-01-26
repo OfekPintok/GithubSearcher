@@ -37,7 +37,7 @@ class GitHubRepositoryImpl(
         when (result) {
             is NetworkResult.Success -> {
                 val currentTime = System.currentTimeMillis()
-                val entities = mapper.toEntityList(result.data.items, currentTime)
+                val entities = mapper.toEntityList(result.data.items, currentTime, query)
                 repositoryDao.insertRepositories(entities)
                 emit(NetworkResult.Success(mapper.toDomainList(entities)))
             }
@@ -63,7 +63,7 @@ class GitHubRepositoryImpl(
         when (result) {
             is NetworkResult.Success -> {
                 val currentTime = System.currentTimeMillis()
-                val entity = mapper.toEntity(result.data, currentTime)
+                val entity = mapper.toEntity(result.data, currentTime, fullName)
                 repositoryDao.insertRepository(entity)
                 emit(NetworkResult.Success(mapper.toDomain(entity)))
             }
@@ -84,10 +84,5 @@ class GitHubRepositoryImpl(
                 starredDao.star(StarredRepositoryEntity(repositoryId, System.currentTimeMillis()))
             }
         }
-    }
-
-    private fun isCacheStale(cachedAt: Long): Boolean {
-        // Determines whether cached data should be treated as invalid.
-        return false
     }
 }

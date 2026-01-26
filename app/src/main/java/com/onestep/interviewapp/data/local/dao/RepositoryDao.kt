@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface RepositoryDao {
-    @Query("SELECT * FROM repositories WHERE fullName LIKE '%' || :query || '%' OR name LIKE '%' || :query || '%'")
+    @Query("SELECT * FROM repositories WHERE searchQuery = :query ORDER BY stars DESC")
     fun searchRepositories(query: String): Flow<List<RepositoryEntity>>
 
     @Query("SELECT * FROM repositories WHERE id = :id")

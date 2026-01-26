@@ -16,7 +16,8 @@ data class RepositoryEntity(
     val language: String?,
     val updatedAt: String,
     @Embedded(prefix = "owner_") val owner: OwnerEntity,
-    val cachedAt: Long // Timestamp for cache - IMPORTANT for the gap!
+    val cachedAt: Long, // Timestamp for cache - IMPORTANT for the gap!
+    val searchQuery: String // The search query that returned this repository
 )
 
 data class OwnerEntity(
