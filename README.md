@@ -74,9 +74,11 @@ You should avoid:
 
 1. Open the project in Android Studio
 2. Explore the data flow from UI → ViewModel → Repository
-3. Identify where cache decisions are made
-4. Implement your solution
-5. Validate it with tests
+3. Create your own git branch
+4. Identify where cache decisions are made
+5. Implement your solution
+6. Validate it with tests
+7. Create a pull request to merge your changes into the main branch
 
 If anything is unclear, ask questions and explain your assumptions.
 
@@ -89,5 +91,6 @@ The exercise is complete when:
 - Data freshness is handled intentionally
 - Tests reflect and validate the chosen behavior
 - You can clearly explain your decisions
+- If using AI tools or coding agents, document your prompts and explain your thought process in using those tools.
 
 Good luck!
