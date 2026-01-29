@@ -104,7 +104,10 @@ class GitHubRepositoryImplTest {
 
         // When
         repository.searchRepositories(query, forceRefresh = true).test {
-            val result = awaitItem()
+            // First item: cached data
+            assertThat((awaitItem() as NetworkResult.Success).data[0].name).isEqualTo("old-data")
+            // Second item: network data
+            assertThat((awaitItem() as NetworkResult.Success).data[0].name).isEqualTo("new-data")
 
             // Then - Should fetch from network
             verify(apiClient).searchRepositories(query, "stars", "desc")
@@ -114,18 +117,66 @@ class GitHubRepositoryImplTest {
 
     @Test
     fun `refreshes when cached data is stale`() = runTest {
-        // Intentionally incomplete.
-        // Add assertions verifying stale cache triggers a network fetch.
+        // Given
+        val query = "android"
+        val staleTime = System.currentTimeMillis() - (15 * 60 * 1000L) // 15 mins ago (stale)
+        val cachedEntity = createRepositoryEntity(1L, "stale-data", staleTime)
+        `when`(repositoryDao.searchRepositories(query)).thenReturn(flowOf(listOf(cachedEntity)))
+
+        val dto = createRepositoryDto(1L, "fresh-data")
+        val searchResponse = SearchResponse(totalCount = 1, incompleteResults = false, items = listOf(dto))
+        `when`(apiClient.searchRepositories(query, "stars", "desc")).thenReturn(searchResponse)
+
+        // When
+        repository.searchRepositories(query, forceRefresh = false).test {
+            // Should emit stale cache then fetch from network
+            assertThat((awaitItem() as NetworkResult.Success).data[0].name).isEqualTo("stale-data")
+            assertThat((awaitItem() as NetworkResult.Success).data[0].name).isEqualTo("fresh-data")
+
+            verify(apiClient).searchRepositories(query, "stars", "desc")
+            awaitComplete()
+        }
     }
 
     @Test
     fun `uses cache when cached data is fresh`() = runTest {
-        // Intentionally incomplete.
+        // Given
+        val query = "android"
+        val freshTime = System.currentTimeMillis() - (2 * 60 * 1000L) // 2 mins ago (fresh)
+        val cachedEntity = createRepositoryEntity(1L, "fresh-cache", freshTime)
+        `when`(repositoryDao.searchRepositories(query)).thenReturn(flowOf(listOf(cachedEntity)))
+
+        // When
+        repository.searchRepositories(query, forceRefresh = false).test {
+            val result = awaitItem()
+            assertThat((result as NetworkResult.Success).data[0].name).isEqualTo("fresh-cache")
+
+            // Should NOT call network
+            verify(apiClient, never()).searchRepositories(any(), any(), any())
+            awaitComplete()
+        }
     }
 
     @Test
     fun `forceRefresh bypasses cache`() = runTest {
-        // Intentionally incomplete.
+        // Given
+        val query = "android"
+        val cachedEntity = createRepositoryEntity(1L, "old-data", System.currentTimeMillis())
+        `when`(repositoryDao.searchRepositories(query)).thenReturn(flowOf(listOf(cachedEntity)))
+
+        val dto = createRepositoryDto(1L, "new-data")
+        val searchResponse = SearchResponse(totalCount = 1, incompleteResults = false, items = listOf(dto))
+        `when`(apiClient.searchRepositories(query, "stars", "desc")).thenReturn(searchResponse)
+
+        // When
+        repository.searchRepositories(query, forceRefresh = true).test {
+            awaitItem() // Skip cached emission
+            val networkResult = awaitItem()
+            assertThat((networkResult as NetworkResult.Success).data[0].name).isEqualTo("new-data")
+
+            verify(apiClient).searchRepositories(query, "stars", "desc")
+            awaitComplete()
+        }
     }
 
     @Test
@@ -192,7 +243,8 @@ class GitHubRepositoryImplTest {
                 login = "owner",
                 avatarUrl = "https://example.com/avatar.png"
             ),
-            cachedAt = cachedAt
+            cachedAt = cachedAt,
+            searchQuery = "android"
         )
     }
 
